@@ -1,0 +1,79 @@
+# Legacy names
+
+arrow				default
+left_ptr			default
+top_left_arrow		default
+
+half-busy			progress
+left_ptr_watch		progress
+
+watch				wait
+
+xterm				text
+ibeam				text
+
+hand2				pointer
+pointing_hand		pointer
+
+question_arrow		help
+left_ptr_help		help
+
+hand1				grab
+openhand			grab
+
+closedhand			grabbing
+
+cross				crosshair
+cross_reverse		crosshair
+diamond_cross		crosshair
+tcross				crosshair
+
+draft				handwriting
+pencil				handwriting
+
+top_side			n-resize
+right_side			e-resize
+bottom_side			s-resize
+left_side			w-resize
+
+top_right_corner	ne-resize
+top_left_corner		nw-resize
+bottom_right_corner	se-resize
+bottom_left_corner	sw-resize
+
+sb_h_double_arrow	ew-resize
+sb_v_double_arrow	ns-resize
+
+fd_double_arrow		nesw-resize
+bd_double_arrow		nwse-resize
+
+fleur				all-resize
+
+split_h				col-resize
+split_v				row-resize
+
+# Fallbacks
+
+progress			wait
+
+not-allowed			no-drop
+pirate				not-allowed
+
+all-scroll			all-resize
+
+move				grabbing
+
+n-resize			ns-resize
+s-resize			ns-resize
+
+e-resize			ew-resize
+w-resize			ew-resize
+
+ne-resize			nesw-resize
+sw-resize			nesw-resize
+
+nw-resize			nwse-resize
+se-resize			nwse-resize
+
+col-resize			ew-resize
+row-resize			ns-resize

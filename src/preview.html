@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AOSP Cursors: visualização</title>
+<style>
+:root {
+	--stage: #88aa99;
+	--stage-text: #000;
+	--name: transparent;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font: 15px/1.45 system-ui, sans-serif;
+	background: #f4f5f4;
+	color: #1c211e;
+}
+
+header {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 24px;
+	align-items: center;
+	padding: 12px 24px;
+	background: #fff;
+	border-bottom: 1px solid #d5dad7;
+}
+
+h1 {
+	font-size: 17px;
+	margin: 0;
+}
+
+h2 {
+	font-size: 17px;
+	margin: 32px 0 4px;
+}
+
+main {
+	max-width: 1240px;
+	margin: 0 auto;
+	padding: 0 24px 48px;
+}
+
+p {
+	margin: 0 0 14px;
+	color: #55605a;
+	max-width: 75ch;
+}
+
+label {
+	display: flex;
+	gap: 7px;
+	align-items: center;
+}
+
+select {
+	font: inherit;
+	padding: 4px 6px;
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+	gap: 12px;
+}
+
+.tile, .scene {
+	background: var(--stage);
+	color: var(--stage-text);
+	border: 1px solid #0003;
+	border-radius: 6px;
+}
+
+.tile {
+	padding: 10px;
+}
+
+.tile .view {
+	position: relative;
+}
+
+.tile canvas.zoom {
+	display: block;
+	width: 100%;
+	image-rendering: pixelated;
+}
+
+.tile .hot {
+	position: absolute;
+	border: 2px solid #f0f;
+	pointer-events: none;
+}
+
+body:not(.show-hot) .hot {
+	display: none;
+}
+
+.tile .foot {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+}
+
+.tile .name {
+	background: var(--name);
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.tile .name small {
+	display: block;
+	font-weight: 400;
+}
+
+.scenes {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 12px;
+}
+
+.scene {
+	height: 170px;
+	position: relative;
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	text-align: center;
+	padding: 14px;
+}
+
+.scene a {
+	color: inherit;
+}
+
+.scene textarea {
+	width: 100%;
+	height: 100%;
+	font: inherit;
+	resize: none;
+}
+
+#ball {
+	position: absolute;
+	left: 40%;
+	top: 35%;
+	padding: 12px 18px;
+	background: #fff;
+	color: #000;
+	border: 1px solid #000;
+	border-radius: 6px;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+#ball:active {
+	cursor: grabbing;
+}
+
+#window {
+	position: absolute;
+	left: 60px;
+	top: 30px;
+	width: 150px;
+	height: 105px;
+	background: #fff;
+	color: #000;
+	border: 1px solid #000;
+	display: grid;
+	place-items: center;
+}
+
+#window i {
+	position: absolute;
+	touch-action: none;
+}
+</style>
+</head>
+<body class="show-hot">
+<header>
+	<h1>AOSP Cursors</h1>
+	<label>Tamanho <select id="size"></select></label>
+	<label>Fundo <select id="stage">
+		<option value="#88aa99">Verde</option>
+		<option value="#ffffff">Branco</option>
+		<option value="#808080">Cinza</option>
+		<option value="#16191d">Escuro</option>
+		<option value="repeating-conic-gradient(#fff 0 25%, #222 0 50%) 0 0/24px 24px">Xadrez</option>
+	</select></label>
+	<label><input type="checkbox" id="hot" checked> Mostrar ponto de clique</label>
+</header>
+<main>
+	<h2>Todos os cursores</h2>
+	<p>
+		Passe o mouse sobre um quadro para usar o cursor instalado no sistema.
+		A miniatura à direita está no tamanho real. <span id="info"></span>
+	</p>
+	<div class="grid" id="grid"></div>
+	<h2>Uso real</h2>
+	<p>Clique, arraste e redimensione para ver as trocas de cursor.</p>
+	<div class="scenes">
+		<div class="scene">
+			<textarea aria-label="Texto de teste">Selecione este texto para testar o cursor de texto.</textarea>
+		</div>
+		<div class="scene">
+			<div>
+				Um <a href="#" onclick="return false">link de teste</a><br><br>
+				<button style="cursor: pointer">Botão</button>
+				<button style="cursor: not-allowed" aria-disabled="true">Bloqueado</button>
+			</div>
+		</div>
+		<div class="scene"><div id="ball">Arraste</div></div>
+		<div class="scene"><div id="window">Redimensione</div></div>
+	</div>
+</main>
+<script>
+const DATA = /*DATA*/;
+const $ = id => document.getElementById(id);
+const decoded = new Map();
+
+// Pixels are premultiplied BGRA
+function toImage(base64, w, h) {
+	if (decoded.has(base64)) return decoded.get(base64);
+	const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+	const image = new ImageData(w, h);
+	for (let i = 0; i < bytes.length; i += 4) {
+		const a = bytes[i + 3];
+		for (let c = 0; c < 3; c++) image.data[i + c] = a ? Math.min(255, Math.round(bytes[i + 2 - c] * 255 / a)) : 0;
+		image.data[i + 3] = a;
+	}
+	decoded.set(base64, image);
+	return image;
+}
+
+const tiles = DATA.cursors.map(cursor => {
+	const tile = document.createElement("div");
+	tile.className = "tile";
+	tile.innerHTML = `<div class="view"><canvas class="zoom"></canvas><div class="hot"></div></div>
+		<div class="foot"><div class="name"></div><canvas class="real"></canvas></div>`;
+	tile.querySelector(".name").textContent = cursor.name;
+	if (cursor.css) tile.style.cursor = cursor.css;
+	else tile.querySelector(".name").insertAdjacentHTML("beforeend", "<small>só imagem: navegador não usa</small>");
+	$("grid").append(tile);
+	const [zoom, real, hot] = [".zoom", ".real", ".hot"].map(selector => tile.querySelector(selector));
+	return { cursor, zoom, real, hot };
+});
+
+function draw(t, frame) {
+	const image = t.cursor.images[$("size").value];
+	t.frame = frame;
+	const pixels = toImage(image.frames[frame], image.w, image.h);
+	for (const canvas of [t.zoom, t.real]) canvas.getContext("2d").putImageData(pixels, 0, 0);
+}
+
+function update() {
+	for (const t of tiles) {
+		const { w, h, x, y } = t.cursor.images[$("size").value];
+		for (const canvas of [t.zoom, t.real]) [canvas.width, canvas.height] = [w, h];
+		t.real.style.width = `${w / devicePixelRatio}px`; // Unscaled
+		Object.assign(t.hot.style, {
+			left: `${x / w * 100}%`,
+			top: `${y / h * 100}%`,
+			width: `${100 / w}%`,
+			height: `${100 / h}%`,
+		});
+		draw(t, 0);
+	}
+	const pixels = Math.round(24 * devicePixelRatio);
+	$("info").textContent = `Escala desta tela: ${devicePixelRatio}. Um cursor de 24 usa ${pixels} px.`;
+}
+
+DATA.sizes.forEach(s => $("size").add(new Option(`${s} px`, s)));
+const ideal = 24 * devicePixelRatio;
+$("size").value = DATA.sizes.reduce((a, b) => Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a);
+$("size").onchange = update;
+$("hot").onchange = () => document.body.classList.toggle("show-hot", $("hot").checked);
+$("stage").onchange = () => {
+	const { value } = $("stage");
+	const { style } = document.documentElement;
+	style.setProperty("--stage", value);
+	style.setProperty("--stage-text", value === "#16191d" ? "#fff" : "#000");
+	style.setProperty("--name", value.startsWith("repeating") ? "#fff" : "transparent");
+};
+addEventListener("resize", update);
+update();
+
+requestAnimationFrame(function animate(now) {
+	for (const t of tiles) {
+		const { frames, delay } = t.cursor.images[$("size").value];
+		const frame = Math.floor(now / delay) % frames.length;
+		if (frames.length > 1 && frame !== t.frame) draw(t, frame);
+	}
+	requestAnimationFrame(animate);
+});
+
+function drag(element, onMove) {
+	element.onpointerdown = e => {
+		element.setPointerCapture(e.pointerId);
+		e.preventDefault();
+	};
+	element.onpointermove = e => {
+		if (element.hasPointerCapture(e.pointerId)) onMove(e.movementX, e.movementY);
+	};
+}
+
+const clamp = (value, max) => Math.max(0, Math.min(max, value));
+const ball = $("ball");
+drag(ball, (dx, dy) => {
+	const { clientWidth, clientHeight } = ball.parentNode;
+	ball.style.left = `${clamp(ball.offsetLeft + dx, clientWidth - ball.offsetWidth)}px`;
+	ball.style.top = `${clamp(ball.offsetTop + dy, clientHeight - ball.offsetHeight)}px`;
+});
+
+const box = $("window");
+for (const side of ["n", "s", "e", "w", "ne", "nw", "se", "sw"]) {
+	const handle = document.createElement("i");
+	const at = (start, end) => {
+		if (side.includes(start)) return ["-6px", "auto"];
+		return side.includes(end) ? ["auto", "-6px"] : ["6px", "6px"];
+	};
+	const [top, bottom] = at("n", "s");
+	const [left, right] = at("w", "e");
+	Object.assign(handle.style, {
+		top,
+		bottom,
+		left,
+		right,
+		cursor: `${side}-resize`,
+		width: /[we]/.test(side) ? "12px" : "auto",
+		height: /[ns]/.test(side) ? "12px" : "auto",
+	});
+	drag(handle, (dx, dy) => {
+		const width = box.offsetWidth + (side.includes("e") ? dx : side.includes("w") ? -dx : 0);
+		const height = box.offsetHeight + (side.includes("s") ? dy : side.includes("n") ? -dy : 0);
+		if (width >= 110 && width <= 260) {
+			if (side.includes("w")) box.style.left = `${box.offsetLeft + dx}px`;
+			box.style.width = `${width}px`;
+		}
+		if (height >= 50 && height <= 150) {
+			if (side.includes("n")) box.style.top = `${box.offsetTop + dy}px`;
+			box.style.height = `${height}px`;
+		}
+	});
+	box.append(handle);
+}
+</script>
+</body>
+</html>

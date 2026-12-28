@@ -1,0 +1,16 @@
+{
+  "name": "omarchy-aosp-cursors",
+  "version": "1.4.0",
+  "description": "Pixel-fitted AOSP cursor theme for Omarchy",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.2"
+  },
+  "scripts": {
+    "build": "node src/build.js",
+    "install-theme": "node src/build.js --install",
+    "preview": "node src/preview.js",
+    "test": "node --test"
+  }
+}
